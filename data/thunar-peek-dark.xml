@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- No background of its own, so the color of the GTK theme applies. -->
+<style-scheme id="thunar-peek-dark" name="Thunar Peek (dark)" version="1.0">
+  <style name="def:comment" foreground="#7f8490" italic="true"/>
+  <style name="def:string" foreground="#98c379"/>
+  <style name="def:constant" foreground="#d19a66"/>
+  <style name="def:number" foreground="#d19a66"/>
+  <style name="def:keyword" foreground="#c678dd"/>
+  <style name="def:statement" foreground="#c678dd"/>
+  <style name="def:function" foreground="#61afef"/>
+  <style name="def:identifier" foreground="#61afef"/>
+  <style name="def:type" foreground="#e5c07b"/>
+  <style name="def:special-char" foreground="#56b6c2"/>
+  <style name="def:preprocessor" foreground="#56b6c2"/>
+  <style name="def:error" foreground="#e06c75"/>
+  <style name="def:heading" foreground="#61afef" bold="true"/>
+  <style name="def:emphasis" italic="true"/>
+  <style name="def:strong-emphasis" bold="true"/>
+  <style name="def:link-text" foreground="#61afef"/>
+  <style name="xml:element-name" foreground="#e06c75"/>
+  <style name="xml:attribute-name" foreground="#d19a66"/>
+</style-scheme>
