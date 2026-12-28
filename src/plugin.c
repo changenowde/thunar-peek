@@ -10,6 +10,7 @@
  * If that one crashes on a broken file, Thunar keeps running.
  */
 #define _GNU_SOURCE
+#include "jump.h"
 #include "split.h"
 #include <gtk/gtk.h>
 #include <glib-unix.h>
@@ -383,6 +384,21 @@ snoop_key (GtkWidget *grab, GdkEventKey *ev, gpointer data)
           return TRUE;
         }
       return FALSE;
+    }
+  if (ev->type == GDK_KEY_PRESS && jump_is_open (gtk_widget_get_toplevel (grab)))
+    {
+      if (!ev->is_modifier)
+        jump_key (ev);
+      return TRUE;
+    }
+  if (ev->type == GDK_KEY_PRESS && gdk_keyval_to_lower (ev->keyval) == GDK_KEY_g
+      && (ev->state & gtk_accelerator_get_default_mod_mask ()) == GDK_CONTROL_MASK
+      && g_strcmp0 (G_OBJECT_TYPE_NAME (grab), "ThunarWindow") == 0)
+    {
+      if (is_open)
+        peek_hide ();
+      jump_open (GTK_WINDOW (grab));
+      return TRUE;
     }
   if (ev->type == GDK_KEY_PRESS && ev->keyval == GDK_KEY_Tab
       && !(ev->state & gtk_accelerator_get_default_mod_mask ())

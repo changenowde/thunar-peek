@@ -10,6 +10,7 @@
  * missing in another Thunar version, the split view simply stays as it is. */
 #include "split.h"
 #include <thunarx/thunarx.h>
+#include <string.h>
 
 #define INACTIVE "split-view-inactive-pane"      /* set by Thunar on the inactive pane */
 
@@ -391,4 +392,150 @@ split_other_directory (GtkWidget *view)
       g_object_unref (dir);
     }
   return file;
+}
+
+/* ---------- going to a folder ---------- */
+
+static void
+find_notebook (GtkWidget *w, gpointer data)
+{
+  GtkWidget **found = data;
+  GType       view = g_type_from_name ("ThunarStandardView");
+
+  if (*found)
+    return;
+  if (GTK_IS_NOTEBOOK (w))
+    {
+      GtkWidget *page = gtk_notebook_get_nth_page (GTK_NOTEBOOK (w), gtk_notebook_get_current_page (GTK_NOTEBOOK (w)));
+      if (page && view && g_type_is_a (G_OBJECT_TYPE (page), view) && is_active (w))
+        *found = w;
+    }
+  else if (GTK_IS_CONTAINER (w))
+    gtk_container_forall (GTK_CONTAINER (w), find_notebook, data);
+}
+
+GtkWidget *
+split_active_page (GtkWindow *win)
+{
+  GtkWidget *nb = NULL;
+  find_notebook (GTK_WIDGET (win), &nb);
+  return nb ? gtk_notebook_get_nth_page (GTK_NOTEBOOK (nb), gtk_notebook_get_current_page (GTK_NOTEBOOK (nb))) : NULL;
+}
+
+char *
+split_current_uri (GtkWindow *win)
+{
+  GtkWidget *page = split_active_page (win);
+  GObject   *dir = NULL;
+  char      *uri = NULL;
+
+  if (page)
+    g_object_get (page, "current-directory", &dir, NULL);
+  if (dir)
+    {
+      uri = thunarx_file_info_get_uri (THUNARX_FILE_INFO (dir));
+      g_object_unref (dir);
+    }
+  return uri;
+}
+
+static void
+find_type (GtkWidget *w, gpointer data)
+{
+  gpointer *d = data;       /* { type name, result } */
+  if (!d[1] && !strcmp (G_OBJECT_TYPE_NAME (w), d[0]))
+    d[1] = w;
+  else if (GTK_IS_CONTAINER (w))
+    gtk_container_forall (GTK_CONTAINER (w), find_type, data);
+}
+
+/* Changing folders takes a ThunarFile, which plugins cannot create. Thunar's
+ * path entry can: it turns its text into one and offers it as a property. */
+static GObject *
+thunar_file_for_uri (const char *uri)
+{
+  GType      type = g_type_from_name ("ThunarPathEntry");
+  GtkWidget *entry;
+  GObject   *file = NULL;
+
+  if (!type && g_type_from_name ("ThunarLocationBar"))
+    {
+      /* The type is registered when a path is typed for the first time. A bar
+       * that is never shown does that without touching the real one. */
+      gpointer   d[2] = { "ThunarLocationButtons", NULL };
+      GtkWidget *bar = g_object_ref_sink (g_object_new (g_type_from_name ("ThunarLocationBar"), NULL));
+      find_type (bar, d);
+      if (d[1])
+        g_signal_emit_by_name (d[1], "entry-requested", NULL);
+      gtk_widget_destroy (bar);
+      g_object_unref (bar);
+      type = g_type_from_name ("ThunarPathEntry");
+    }
+  if (!type)
+    return NULL;
+  g_type_class_ref (type);
+  if (!g_object_class_find_property (g_type_class_peek (type), "current-file"))
+    return NULL;
+
+  g_autofree char *text = g_str_has_suffix (uri, "/") ? g_strdup (uri) : g_strconcat (uri, "/", NULL);
+  entry = g_object_ref_sink (g_object_new (type, NULL));
+  gtk_entry_set_text (GTK_ENTRY (entry), text);
+  g_object_get (entry, "current-file", &file, NULL);
+  gtk_widget_destroy (entry);
+  g_object_unref (entry);
+
+  if (file)
+    {
+      g_autoptr (GFileInfo) info = thunarx_file_info_get_file_info (THUNARX_FILE_INFO (file));
+      if (!info || g_file_info_get_file_type (info) != G_FILE_TYPE_DIRECTORY)
+        g_clear_object (&file);
+    }
+  return file;
+}
+
+typedef struct { GtkWindow *win; GObject *file; } Later;
+
+static gboolean
+go_other_pane (gpointer data)
+{
+  Later     *l = data;
+  GtkWidget *page = gtk_widget_in_destruction (GTK_WIDGET (l->win)) ? NULL : split_active_page (l->win);
+  Pane      *p = page ? other_pane (page) : NULL;
+
+  if (p)
+    {
+      GtkWidget *mine = gtk_widget_get_ancestor (page, GTK_TYPE_NOTEBOOK);
+      activate_pane (p->notebook);
+      g_signal_emit_by_name (current_page (p), "change-directory", l->file);
+      activate_pane (mine);
+    }
+  g_object_unref (l->win);
+  g_object_unref (l->file);
+  g_free (l);
+  return G_SOURCE_REMOVE;
+}
+
+/* FALSE if the folder does not exist */
+gboolean
+split_go (GtkWindow *win, const char *uri, gboolean other)
+{
+  GtkWidget *page = split_active_page (win);
+  GObject   *file = page ? thunar_file_for_uri (uri) : NULL;
+
+  if (!file)
+    return FALSE;
+  if (other)
+    {
+      Later *l = g_new0 (Later, 1);
+      l->win = g_object_ref (win);
+      l->file = file;
+      if (!other_pane (page))       /* not split yet: do it, the path bars follow in an idle handler */
+        split_activate_action (page, "<Actions>/ThunarWindow/toggle-split-view");
+      g_idle_add (go_other_pane, l);
+      return TRUE;
+    }
+  g_signal_emit_by_name (page, "change-directory", file);
+  gtk_widget_grab_focus (page);
+  g_object_unref (file);
+  return TRUE;
 }

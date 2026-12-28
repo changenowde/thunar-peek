@@ -37,4 +37,4 @@ $root make install
 
 thunar -q >/dev/null 2>&1 || true
 echo
-echo "Done. Open Thunar: Space = preview, F3 = split view, Tab = other pane, F5 = copy, F6 = move, F7 = new folder."
+echo "Done. Open Thunar: Space = preview, Ctrl+G = favorite folders, F3 = split view, Tab = other pane, F5 = copy, F6 = move, F7 = new folder."

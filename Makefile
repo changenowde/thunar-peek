@@ -13,7 +13,7 @@ thunar-peek: src/peek.c src/pdf.c src/media.c src/peek.h
 	$(CC) $(CFLAGS) $(WARN) -DDATADIR='"$(PREFIX)/share/thunar-peek"' $(filter %.c,$^) -o $@ \
 	  `$(PC) --cflags --libs $(PEEK)` $(LDFLAGS) -ldl -lm
 
-thunar-peek-plugin.so: src/plugin.c src/split.c src/split.h
+thunar-peek-plugin.so: src/plugin.c src/split.c src/jump.c src/split.h src/jump.h
 	$(CC) $(CFLAGS) $(WARN) -fPIC -shared -DPEEK_BIN='"$(PREFIX)/bin/thunar-peek"' $(filter %.c,$^) -o $@ \
 	  `$(PC) --cflags --libs $(PLUGIN)` $(LDFLAGS)
 

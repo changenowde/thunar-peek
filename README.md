@@ -1,10 +1,12 @@
 # thunar-peek
 
-**Press Space in Thunar to preview a file, like Quick Look on macOS.** Plus a path bar above each pane of the split view, and F5 / F6 / F7 to copy, move and create folders.
+**Press Space in Thunar to preview a file, like Quick Look on macOS.** Plus one-letter jumps to your favorite folders, a path bar above each pane of the split view, and F5 / F6 / F7 to copy, move and create folders.
 
 ![Preview of a photo on top of Thunar](docs/preview.png)
 
 ![Split view with a path bar above each pane](docs/split-view.png)
+
+![List of favorite folders, each with a letter](docs/jump.png)
 
 ## Features
 
@@ -14,6 +16,10 @@
 - Office documents, if LibreOffice is installed
 - Fast: a small process waits in the background, so most files show up at once
 - Runs outside of Thunar. If a broken file crashes the preview, Thunar keeps running.
+
+**Jump to folders (Ctrl+G)**
+- Shows your side pane bookmarks, each with a letter. Press the letter and you are there. Inspired by [yamb.yazi](https://github.com/h-hg/yamb.yazi).
+- Press + and a letter to add the current folder
 
 **Split view (F3)**
 - Each pane has its own clickable path bar, made from Thunar's own path buttons
@@ -27,6 +33,7 @@
 | Arrow keys | next file, the preview follows |
 | Enter | open the file as usual |
 | Esc | close the preview |
+| Ctrl+G | list of favorite folders |
 | F3 | split view on / off (built into Thunar) |
 | Tab | switch panes, only in split view |
 | F5 | copy the selection to the other pane, only in split view |
@@ -34,6 +41,25 @@
 | F7 | create a folder |
 
 Space and Tab are left alone while you rename, type a path, search or use the side pane.
+
+### In the folder list
+
+| Key | Action |
+|---|---|
+| Letter or digit | go to that folder |
+| Shift + letter | open it in the other pane, splits the view if needed |
+| + then a letter | save the current folder under that letter |
+| Del then a letter | remove a folder from the list (the bookmark in the side pane stays) |
+| Arrow keys, Enter, mouse | pick from the list |
+| Esc | close |
+
+To give a bookmark another letter, go to its folder and save it with + and the new letter. Everything is stored in `~/.config/thunar-peek/folders.conf`, which you can also edit by hand:
+
+```ini
+[folders]
+d=~/Documents
+m=/mnt/data/music
+```
 
 ## Install
 
@@ -92,7 +118,8 @@ thunar-peek photo.jpg
 | File | What it does |
 |---|---|
 | `src/plugin.c` | runs inside Thunar, catches the keys, tells the preview what is selected |
-| `src/split.c` | path bars above the panes |
+| `src/split.c` | path bars above the panes, changing folders |
+| `src/jump.c` | the list of favorite folders |
 | `src/peek.c` | the preview window, a separate process |
 | `src/pdf.c`, `src/media.c` | PDF view, video and audio through libmpv |
 
