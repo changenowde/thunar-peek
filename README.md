@@ -74,7 +74,8 @@ The script installs the dependencies with your package manager, builds the plugi
 | Distribution | Status |
 |---|---|
 | Void Linux | in daily use (niri, Thunar 4.20) |
-| Debian, Ubuntu | builds and runs on Ubuntu 24.04 (Thunar 4.18) |
+| Debian 13, Devuan 6 | tested with the same Thunar version (4.20.2) on X11, not on the distributions themselves yet |
+| Ubuntu 24.04 and 26.04 | builds and runs (Thunar 4.18 and 4.20) |
 | Arch, Fedora | package names are in the script but untested, reports are welcome |
 
 To build it yourself you need a C compiler, make, pkg-config and the development files of thunarx-3, GTK 3, libepoxy, gtk-layer-shell, GtkSourceView 4, poppler-glib and libarchive. Video and audio need libmpv 2 at run time.
@@ -92,7 +93,7 @@ Remove it with `sudo make uninstall`, then `thunar -q`.
 - **F5 no longer reloads in split view.** Use Ctrl+R there.
 - **F5 and F6 cannot be undone with Ctrl+Z.** They use Thunar's D-Bus interface, which does not record undo steps. Thunar asks before it overwrites anything.
 - **Rebuild after a major Thunar update** if the plugin stops working.
-- **Wayland** needs a compositor with layer-shell (niri, Sway, Hyprland, KDE Plasma ...). GNOME on Wayland does not have it. X11 works too.
+- **Wayland** needs a compositor with layer-shell (niri, Sway, Hyprland, KDE Plasma ...). GNOME on Wayland does not have it. X11 works too, with or without a compositor. systemd is not needed.
 - **Thunar 4.18** prints a few harmless `has no handler with id` warnings in split view. After splitting, thumbnails there may not refresh by themselves. 4.20 is not affected.
 
 Always start in split view:

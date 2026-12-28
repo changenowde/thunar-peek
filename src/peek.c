@@ -972,6 +972,17 @@ header_button (const char *icon, const char *tip, GCallback cb)
   return b;
 }
 
+/* Without a compositor (X11) nothing can be transparent: rounded corners would be black */
+static void
+composited_changed (GdkScreen *screen, GtkWidget *frame)
+{
+  GtkStyleContext *sc = gtk_widget_get_style_context (frame);
+  if (layered || gdk_screen_is_composited (screen))
+    gtk_style_context_remove_class (sc, "peek-square");
+  else
+    gtk_style_context_add_class (sc, "peek-square");
+}
+
 static void
 build_window (void)
 {
@@ -982,6 +993,7 @@ build_window (void)
     "window.peek { background: transparent; box-shadow: none; }"
     ".peek-frame { background-color: @theme_bg_color; color: @theme_fg_color; border-radius: 12px;"
     "  border: 1px solid alpha(@theme_fg_color, .16); padding: 0 7px 7px 7px; }"
+    ".peek-square { border-radius: 0; }"
     ".peek-title { font-weight: bold; }"
     ".peek-name { font-weight: bold; font-size: 125%; }"
     ".peek-dim { opacity: .65; }"
@@ -1020,6 +1032,8 @@ build_window (void)
 
   GtkWidget *frame = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_style_context_add_class (gtk_widget_get_style_context (frame), "peek-frame");
+  composited_changed (screen, frame);
+  g_signal_connect (screen, "composited-changed", G_CALLBACK (composited_changed), frame);
   GtkWidget *head = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
   gtk_widget_set_size_request (head, -1, 42);
   title = gtk_label_new ("");

@@ -19,8 +19,17 @@ if has xbps-install; then
       exit 1
     }
 elif has apt-get; then
-  $root apt-get install build-essential pkg-config libthunarx-3-dev libgtk-3-dev libepoxy-dev \
-    libgtk-layer-shell-dev libgtksourceview-4-dev libpoppler-glib-dev libarchive-dev libmpv2
+  # Debian, Devuan, Ubuntu, Mint and relatives
+  $root apt-get update || echo "Could not refresh the package lists, trying with the old ones." >&2
+  $root apt-get install build-essential pkg-config thunar libthunarx-3-dev libgtk-3-dev libepoxy-dev \
+    libgtk-layer-shell-dev libgtksourceview-4-dev libpoppler-glib-dev libarchive-dev libmpv2 || {
+      echo "Failed to install the dependencies. thunar-peek needs Debian 12, Devuan 5, Ubuntu 24.04 or newer." >&2
+      exit 1
+    }
+  # more image formats, not available everywhere
+  for p in librsvg2-common webp-pixbuf-loader heif-gdk-pixbuf; do
+    $root apt-get install -y "$p" >/dev/null 2>&1 || echo "Skipped optional package $p." >&2
+  done
 elif has pacman; then
   $root pacman -S --needed base-devel thunar gtk3 libepoxy gtk-layer-shell gtksourceview4 \
     poppler-glib libarchive mpv
